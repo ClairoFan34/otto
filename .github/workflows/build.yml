@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14          # Apple Silicon
+          - os: macos-latest      # Apple Silicon
             artifact: Otto-mac
           - os: windows-latest
             artifact: Otto-windows
@@ -49,7 +49,7 @@ jobs:
       - name: Smoke test (app starts and stays up)
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then BIN=dist/Otto.app/Contents/MacOS/Otto; else BIN=dist/Otto.exe; fi
+          if [ "$RUNNER_OS" = "macOS" ]; then BIN=dist/Otto.app/Contents/MacOS/Otto; file "$BIN"; else BIN=dist/Otto.exe; fi
           "$BIN" & PID=$!
           sleep 15
           if kill -0 $PID 2>/dev/null; then echo "Otto is running"; kill $PID || true; else wait $PID; echo "Otto exited early"; exit 1; fi
