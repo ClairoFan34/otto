@@ -9,9 +9,11 @@ look for it. Works on Windows, macOS and Linux (X11).
 Go to the repo's **Releases** page and download:
 
 - **Otto-mac.zip** for an Apple Silicon Mac (M1 or newer). Unzip it and drag
-  **Otto.app** into Applications. The first time, right-click Otto.app and
-  choose **Open**, then **Open** again. macOS asks this because the app isn't
-  from the App Store. Then allow **Screen Recording** and **Accessibility** for
+  **Otto.app** into Applications. Because Otto isn't from the App Store or a
+  paid Apple developer account, macOS blocks it the first time: open it once,
+  click **Done**, then go to System Settings → Privacy & Security, scroll down
+  and click **Open Anyway** next to Otto. (Or run
+  `xattr -dr com.apple.quarantine /Applications/Otto.app` in Terminal.) Then allow **Screen Recording** and **Accessibility** for
   Otto in System Settings → Privacy & Security, and reopen Otto.
 - **Otto-windows.zip** for Windows. Unzip it and run **Otto.exe**. If Windows
   SmartScreen warns you, click **More info**, then **Run anyway**.
