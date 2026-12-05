@@ -1,0 +1,80 @@
+name: Build Otto
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14          # Apple Silicon
+            artifact: Otto-mac
+          - os: windows-latest
+            artifact: Otto-windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build Mac app
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name Otto \
+            --osx-bundle-identifier app.otto.autoclicker \
+            --collect-submodules pynput otto.py
+          ditto -c -k --keepParent dist/Otto.app dist/Otto-mac.zip
+
+      - name: Build Windows exe
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name Otto --collect-submodules pynput otto.py
+          Compress-Archive -Path dist/Otto.exe -DestinationPath dist/Otto-windows.zip
+
+      - name: Smoke test (app starts and stays up)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then BIN=dist/Otto.app/Contents/MacOS/Otto; else BIN=dist/Otto.exe; fi
+          "$BIN" & PID=$!
+          sleep 15
+          if kill -0 $PID 2>/dev/null; then echo "Otto is running"; kill $PID || true; else wait $PID; echo "Otto exited early"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}.zip
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish "latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Otto (latest build)' }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          make_latest: true
+          files: out/*.zip
+          body: |
+            Download **Otto-mac.zip** (Apple Silicon Mac) or **Otto-windows.zip** (Windows), unzip, and open Otto.
+            See the README for first-launch steps.
