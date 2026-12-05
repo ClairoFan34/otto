@@ -8,8 +8,8 @@ look for it. Works on Windows, macOS and Linux (X11).
 
 Go to the repo's **Releases** page and download:
 
-- **Otto-mac.zip** for an Apple Silicon Mac (M1 or newer). Unzip it and drag
-  **Otto.app** into Applications. Because Otto isn't from the App Store or a
+- **Otto-mac.dmg** for an Apple Silicon Mac (M1 or newer). Open it and drag
+  **Otto** onto the **Applications** shortcut. Because Otto isn't from the App Store or a
   paid Apple developer account, macOS blocks it the first time: open it once,
   click **Done**, then go to System Settings → Privacy & Security, scroll down
   and click **Open Anyway** next to Otto. (Or run
@@ -69,7 +69,8 @@ by design; log into an "Xorg" session instead.
 | Option | What it does |
 |---|---|
 | Confidence | How close the match must be (0.80–0.90 is typical). Too low clicks wrong things; too high misses the button. |
-| Interval | Seconds to wait after each click / between searches. |
+| Delay between clicks | Seconds to wait after each click (also used between searches). |
+| Random between ... and ... | Waits a random time in that range after each click instead of a fixed delay, so the clicking looks less robotic. |
 | Stop after N clicks | 0 = keep going until you stop it. |
 | Click | Left, right, middle or double click. |
 | Click offset | Click this many pixels away from the button's centre. |

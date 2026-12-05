@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Otto.app: a standalone Mac app with Python and every library bundled inside.
-# Output: dist/Otto.app and dist/Otto-mac.zip
+# Output: dist/Otto.app and dist/Otto-mac.dmg
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -23,6 +23,8 @@ pyinstaller --noconfirm --clean --windowed \
   --collect-submodules pynput \
   otto.py
 
-# Zip with ditto so the app's symlinks and signature survive.
-ditto -c -k --keepParent dist/Otto.app dist/Otto-mac.zip
+# Drag-to-Applications disk image
+rm -rf dmg && mkdir dmg && cp -R dist/Otto.app dmg/ && ln -s /Applications dmg/Applications
+hdiutil create -volname Otto -srcfolder dmg -ov -format UDZO dist/Otto-mac.dmg
+rm -rf dmg
 echo "Built: $(pwd)/dist/Otto.app"

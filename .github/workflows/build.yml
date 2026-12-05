@@ -38,7 +38,9 @@ jobs:
           pyinstaller --noconfirm --clean --windowed --name Otto \
             --osx-bundle-identifier app.otto.autoclicker \
             --collect-submodules pynput otto.py
-          ditto -c -k --keepParent dist/Otto.app dist/Otto-mac.zip
+          # Drag-to-Applications disk image: Otto.app next to an Applications shortcut
+          mkdir -p dmg && cp -R dist/Otto.app dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname Otto -srcfolder dmg -ov -format UDZO dist/Otto-mac.dmg
 
       - name: Build Windows exe
         if: runner.os == 'Windows'
@@ -57,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: dist/${{ matrix.artifact }}.zip
+          path: dist/${{ matrix.artifact }}.*
 
   release:
     needs: build
@@ -74,7 +76,8 @@ jobs:
           name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Otto (latest build)' }}
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
           make_latest: true
-          files: out/*.zip
+          files: out/*
           body: |
-            Download **Otto-mac.zip** (Apple Silicon Mac) or **Otto-windows.zip** (Windows), unzip, and open Otto.
+            Mac (Apple Silicon): download **Otto-mac.dmg**, open it, and drag Otto into Applications.
+            Windows: download **Otto-windows.zip**, unzip, and run Otto.exe.
             See the README for first-launch steps.

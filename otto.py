@@ -15,6 +15,7 @@ import json
 import os
 import platform
 import queue
+import random
 import sys
 import threading
 import time
@@ -79,6 +80,9 @@ DEFAULTS = {
     "template_path": "",
     "confidence": 0.85,
     "interval": 1.0,
+    "random_delay": False,
+    "delay_min": 0.5,
+    "delay_max": 2.0,
     "max_clicks": 0,
     "click_type": "left",
     "offset_x": 0,
@@ -132,6 +136,14 @@ class ClickerWorker(threading.Thread):
 
     def log(self, msg: str):
         self.log_q.put(f"[{time.strftime('%H:%M:%S')}] {msg}")
+
+    def click_delay(self) -> float:
+        """Seconds to wait after a click: fixed, or random within the user's range."""
+        c = self.cfg
+        if c.get("random_delay"):
+            lo, hi = sorted((c["delay_min"], c["delay_max"]))
+            return random.uniform(lo, hi)
+        return c["interval"]
 
     def sleep(self, secs: float) -> bool:
         """Interruptible sleep. Returns False if stop was requested."""
@@ -198,7 +210,10 @@ class ClickerWorker(threading.Thread):
                 if c["max_clicks"] and clicks >= c["max_clicks"]:
                     self.log(f"Reached {clicks} clicks. Done.")
                     return
-                if not self.sleep(c["interval"]):
+                wait = self.click_delay()
+                if c.get("random_delay"):
+                    self.log(f"Waiting {wait:.2f}s")
+                if not self.sleep(wait):
                     return
                 continue
 
@@ -398,9 +413,23 @@ class App(tk.Tk):
         self.conf_lbl.grid(row=0, column=2)
 
         self.v_interval = tk.DoubleVar(value=self.cfg["interval"])
-        ttk.Label(mf, text="Interval (s)").grid(row=1, column=0, sticky="w")
-        ttk.Spinbox(mf, from_=0.05, to=3600, increment=0.25, textvariable=self.v_interval, width=8).grid(
-            row=1, column=1, sticky="w", padx=6)
+        self.v_random = tk.BooleanVar(value=self.cfg["random_delay"])
+        self.v_dmin = tk.DoubleVar(value=self.cfg["delay_min"])
+        self.v_dmax = tk.DoubleVar(value=self.cfg["delay_max"])
+        ttk.Label(mf, text="Delay between clicks (s)").grid(row=1, column=0, sticky="w")
+        dl = ttk.Frame(mf)
+        dl.grid(row=1, column=1, columnspan=2, sticky="w", padx=6)
+        self.interval_box = ttk.Spinbox(dl, from_=0.05, to=3600, increment=0.25,
+                                        textvariable=self.v_interval, width=7)
+        self.interval_box.pack(side="left")
+        ttk.Checkbutton(dl, text="Random between", variable=self.v_random,
+                        command=self._update_delay_state).pack(side="left", padx=(10, 4))
+        self.dmin_box = ttk.Spinbox(dl, from_=0.05, to=3600, increment=0.25, textvariable=self.v_dmin, width=6)
+        self.dmin_box.pack(side="left")
+        ttk.Label(dl, text="and").pack(side="left", padx=4)
+        self.dmax_box = ttk.Spinbox(dl, from_=0.05, to=3600, increment=0.25, textvariable=self.v_dmax, width=6)
+        self.dmax_box.pack(side="left")
+        self._update_delay_state()
 
         self.v_max = tk.IntVar(value=self.cfg["max_clicks"])
         ttk.Label(mf, text="Stop after N clicks (0 = never)").grid(row=2, column=0, sticky="w")
@@ -473,6 +502,12 @@ class App(tk.Tk):
         self.log_txt.configure(yscrollcommand=sb.set)
         self.log_txt.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+
+    def _update_delay_state(self):
+        rnd = bool(self.v_random.get())
+        self.interval_box.configure(state="disabled" if rnd else "normal")
+        for b in (self.dmin_box, self.dmax_box):
+            b.configure(state="normal" if rnd else "disabled")
 
     # ---------- template ----------
     def capture_template(self):
@@ -557,6 +592,9 @@ class App(tk.Tk):
             self.cfg.update(
                 confidence=round(float(self.v_conf.get()), 3),
                 interval=max(0.05, float(self.v_interval.get())),
+                random_delay=bool(self.v_random.get()),
+                delay_min=max(0.05, float(self.v_dmin.get())),
+                delay_max=max(0.05, float(self.v_dmax.get())),
                 max_clicks=max(0, int(self.v_max.get())),
                 click_type=self.v_click.get(),
                 offset_x=int(self.v_offx.get()),
